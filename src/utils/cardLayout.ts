@@ -416,11 +416,14 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
   })
 
   if (hasQr) {
+    const qrSize = 10.0
+    const lastBaselineY = infoY - lineStep
+    const qrY = Math.max(3.0, lastBaselineY - qrSize)
     ops.push({
       type: 'qr',
       x: CARD_WIDTH_MM - 14.0,
-      y: CARD_HEIGHT_MM - 14.0,
-      size: 10.0,
+      y: qrY,
+      size: qrSize,
     })
   }
 
@@ -581,11 +584,14 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
   })
 
   if (hasQr) {
+    const qrSize = 10.0
+    const lastBaselineY = infoY - lineStep
+    const qrY = Math.max(3.0, lastBaselineY - qrSize)
     ops.push({
       type: 'qr',
       x: CARD_WIDTH_MM - 14.0,
-      y: CARD_HEIGHT_MM - 14.0,
-      size: 10.0,
+      y: qrY,
+      size: qrSize,
     })
   }
 
