@@ -15,6 +15,7 @@ export const BLEED_MM = 2
 export type AssetKey =
   | 'emblem-color'
   | 'emblem-white'
+  | 'symbol-mark'
   | 'logotype-ko'
   | 'logotype-en'
   | 'signature-ko-en-color'
@@ -28,6 +29,7 @@ export type AssetKey =
 export const ASSET_META: Record<AssetKey, { path: string; aspect: number }> = {
   'emblem-color': { path: './assets/skku/emblem-color.png', aspect: 969 / 972 },
   'emblem-white': { path: './assets/skku/emblem-white.png', aspect: 859 / 862 },
+  'symbol-mark': { path: './assets/skku/symbol-mark.png', aspect: 1 },
   'logotype-ko': { path: './assets/skku/logotype-ko.png', aspect: 1490 / 232 },
   'logotype-en': { path: './assets/skku/logotype-en.png', aspect: 1479 / 84 },
   'signature-ko-en-color': { path: './assets/skku/signature-ko-en-color.png', aspect: 1371 / 333 },
@@ -317,25 +319,50 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
     }
   }
 
-  // Official Korean Logotype "성균관대학교" (from ui_3.zip Logotype_01.ai)
-  const logoH = 3.6
-  const logoW = logoH * ASSET_META['logotype-ko'].aspect
-  const blockStartY = 21.6
-  if (data.showInstitutionLine) {
-    ops.push({
-      type: 'image',
-      asset: 'logotype-ko',
-      x: colX,
-      y: blockStartY,
-      w: logoW,
-      h: logoH,
-    })
-  }
-
-  // Campus + Detail Location
+  // Official Korean Logotype / Horizontal Signature (BS_06)
+  // When profile photo replaces the left emblem, use symbol + logotype horizontal signature
   const contacts = collectContactLines(data, data.useEnglishAddressOnFront ? 'full-en' : 'full-ko')
   const lineStep = contacts.length >= 4 ? 2.85 : 3.2
-  let infoY = data.showInstitutionLine ? blockStartY + 6.8 : blockStartY + 2.4
+  const blockStartY = data.showPhoto ? 20.8 : 21.6
+  let infoY = blockStartY + 2.4
+
+  if (data.showInstitutionLine) {
+    if (data.showPhoto) {
+      const symbolH = 5.4
+      const symbolW = symbolH * ASSET_META['symbol-mark'].aspect
+      const logoH = 3.2
+      const logoW = logoH * ASSET_META['logotype-ko'].aspect
+      ops.push({
+        type: 'image',
+        asset: 'symbol-mark',
+        x: colX,
+        y: blockStartY,
+        w: symbolW,
+        h: symbolH,
+      })
+      ops.push({
+        type: 'image',
+        asset: 'logotype-ko',
+        x: colX + symbolW + 1.4,
+        y: blockStartY + (symbolH - logoH) / 2,
+        w: logoW,
+        h: logoH,
+      })
+      infoY = blockStartY + symbolH + 3.0
+    } else {
+      const logoH = 3.6
+      const logoW = logoH * ASSET_META['logotype-ko'].aspect
+      ops.push({
+        type: 'image',
+        asset: 'logotype-ko',
+        x: colX,
+        y: blockStartY,
+        w: logoW,
+        h: logoH,
+      })
+      infoY = blockStartY + 6.8
+    }
+  }
 
   if (data.useEnglishAddressOnFront) {
     const campusEn = getCampusLabel(data, 'en')
