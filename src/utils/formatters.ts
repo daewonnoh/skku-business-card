@@ -44,10 +44,11 @@ export function toInternationalPhone(phone: string, enabled: boolean): string {
 
 /**
  * 앞면 이름 문자열 조합
+ * - 한자 괄호 안은 자간 띄우기를 적용하지 않아 "(魯大元)"처럼 자연스럽게 표기
  */
 export function formatFrontName(data: CardData): string {
   const ko = formatKoreanName(data.nameKo, data.koreanNameSpaced)
-  const hanja = formatHanjaName(data.nameHanja, data.koreanNameSpaced)
+  const hanja = formatHanjaName(data.nameHanja, false)
   const en = data.nameEn.trim()
 
   switch (data.nameDisplayMode) {
@@ -62,6 +63,16 @@ export function formatFrontName(data: CardData): string {
     case 'en-only':
       return en || ko
   }
+}
+
+/**
+ * 명함 인쇄용 웹주소 간결화 ("https://daewonnoh.github.io/" -> "daewonnoh.github.io")
+ */
+export function formatDisplayWeb(web: string): string {
+  return web
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
 }
 
 /**
@@ -104,27 +115,50 @@ export function buildQrPayload(data: CardData): string {
 }
 
 /**
- * 긴 영문 주소를 지정 문자 수 기준으로 깔끔하게 2줄 분할
+ * 긴 영문 주소를 두 줄의 길이가 균등하도록 깔끔하게 2줄 분할
+ * (한쪽 줄만 과도하게 길어져 폰트 크기가 달라지는 현상 방지)
  */
-export function splitEnglishAddress(address: string, maxChars = 36): string[] {
+export function splitEnglishAddress(address: string, maxChars = 42): string[] {
   const trimmed = address.trim()
   if (!trimmed) return []
   if (trimmed.length <= maxChars) return [trimmed]
-  // Prefer breaking after a comma near the middle
+
   const commaIndices: number[] = []
   for (let i = 0; i < trimmed.length; i++) {
     if (trimmed[i] === ',') commaIndices.push(i)
   }
-  let bestSplit = -1
+
+  let bestIdx = -1
+  let bestMaxLen = Infinity
   for (const idx of commaIndices) {
-    if (idx <= maxChars) bestSplit = idx
+    const p1 = trimmed.slice(0, idx + 1).trim()
+    const p2 = trimmed.slice(idx + 1).trim()
+    if (p1.length < 8 || p2.length < 8) continue
+    const longer = Math.max(p1.length, p2.length)
+    if (longer < bestMaxLen) {
+      bestMaxLen = longer
+      bestIdx = idx
+    }
   }
-  if (bestSplit > 8) {
-    return [trimmed.slice(0, bestSplit + 1).trim(), trimmed.slice(bestSplit + 1).trim()]
+  if (bestIdx !== -1) {
+    return [trimmed.slice(0, bestIdx + 1).trim(), trimmed.slice(bestIdx + 1).trim()]
   }
-  const spaceIdx = trimmed.lastIndexOf(' ', maxChars)
-  if (spaceIdx > 8) {
-    return [trimmed.slice(0, spaceIdx).trim(), trimmed.slice(spaceIdx + 1).trim()]
+
+  // Fallback: split on space closest to the midpoint
+  const mid = Math.floor(trimmed.length / 2)
+  let bestSpace = -1
+  let bestDist = Infinity
+  for (let i = 8; i < trimmed.length - 8; i++) {
+    if (trimmed[i] === ' ') {
+      const dist = Math.abs(i - mid)
+      if (dist < bestDist) {
+        bestDist = dist
+        bestSpace = i
+      }
+    }
+  }
+  if (bestSpace !== -1) {
+    return [trimmed.slice(0, bestSpace).trim(), trimmed.slice(bestSpace + 1).trim()]
   }
   return [trimmed]
 }

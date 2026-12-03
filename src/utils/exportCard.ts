@@ -234,14 +234,16 @@ export async function exportCardPdf(
     for (const op of side.ops) {
       if (op.type === 'rect') {
         const c = parseColor(op.fill)
-        // Extend edge-touching accent bars into bleed area
-        const extendX = op.x === 0 && op.w === CARD_WIDTH_MM ? bleed : 0
-        const extendY = op.y === 0 ? bleed : 0
+        // Extend edge-touching accent bars into bleed area (left, right, top, bottom)
+        const extendLeft = op.x === 0 ? bleed : 0
+        const extendRight = op.x + op.w >= CARD_WIDTH_MM ? bleed : 0
+        const extendTop = op.y === 0 ? bleed : 0
+        const extendBottom = op.y + op.h >= CARD_HEIGHT_MM ? bleed : 0
         page.drawRectangle({
-          x: mm(bleed + op.x - extendX),
-          y: mm(pageH - (bleed + op.y + op.h)),
-          width: mm(op.w + extendX * 2),
-          height: mm(op.h + extendY),
+          x: mm(bleed + op.x - extendLeft),
+          y: mm(pageH - (bleed + op.y + op.h + extendBottom)),
+          width: mm(op.w + extendLeft + extendRight),
+          height: mm(op.h + extendTop + extendBottom),
           color: rgb(c.r, c.g, c.b),
           opacity: c.a,
         })

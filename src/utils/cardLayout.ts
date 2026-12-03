@@ -1,6 +1,7 @@
 import type { CardData, CoverLogoStyle } from '../types/card'
 import { SKKU_COLORS, SLOGAN_TEXTS } from '../data/skkuData'
 import {
+  formatDisplayWeb,
   formatFrontName,
   getCampusLabel,
   splitEnglishAddress,
@@ -126,6 +127,32 @@ function getSloganLines(data: CardData): { isGraphic: boolean; lines: string[] }
   return { isGraphic: false, lines: [preset.line1, preset.line2] }
 }
 
+function getNameColor(data: CardData, defaultHex: string): string {
+  return data.nameColorMode === 'skku-blue' ? SKKU_COLORS.blue.hex : defaultHex
+}
+
+function pushLeftAccentBar(ops: DrawOp[], data: CardData): void {
+  if (!data.showLeftAccentBar || data.template === 'modern-accent') return
+  const barW = 2.2
+  const halfH = CARD_HEIGHT_MM / 2
+  ops.push({
+    type: 'rect',
+    x: 0,
+    y: 0,
+    w: barW,
+    h: halfH,
+    fill: SKKU_COLORS.green.hex,
+  })
+  ops.push({
+    type: 'rect',
+    x: 0,
+    y: halfH,
+    w: barW,
+    h: halfH,
+    fill: SKKU_COLORS.blue.hex,
+  })
+}
+
 function collectContactLines(
   data: CardData,
   mode: 'full-ko' | 'full-en' | 'compact'
@@ -134,6 +161,7 @@ function collectContactLines(
   const tel = toInternationalPhone(data.tel, isEn && data.autoIntlPhoneOnEn)
   const mobile = toInternationalPhone(data.mobile, isEn && data.autoIntlPhoneOnEn)
   const fax = toInternationalPhone(data.fax, isEn && data.autoIntlPhoneOnEn)
+  const displayWeb = formatDisplayWeb(data.web)
 
   const lines: string[] = []
   if (mode === 'compact') {
@@ -141,7 +169,7 @@ function collectContactLines(
     if (data.showMobile && data.mobile.trim()) lines.push(`M. ${data.mobile.trim()}`)
     if (data.showTel && data.tel.trim()) lines.push(`T. ${data.tel.trim()}`)
     if (data.showFax && data.fax.trim()) lines.push(`F. ${data.fax.trim()}`)
-    if (data.showWeb && data.web.trim()) lines.push(`W. ${data.web.trim()}`)
+    if (data.showWeb && displayWeb) lines.push(`W. ${displayWeb}`)
     return lines
   }
 
@@ -149,7 +177,7 @@ function collectContactLines(
   if (data.showMobile && mobile) lines.push(`Mobile: ${mobile}`)
   if (data.showEmail && data.email.trim()) lines.push(`E-mail: ${data.email.trim()}`)
   if (data.showFax && fax) lines.push(`Fax: ${fax}`)
-  if (data.showWeb && data.web.trim()) lines.push(`Web: ${data.web.trim()}`)
+  if (data.showWeb && displayWeb) lines.push(`Web: ${displayWeb}`)
   return lines
 }
 
@@ -192,6 +220,9 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
   const bg = getPaperBg(data, forPrint)
   const hasQr = data.qrMode !== 'none' && data.qrPlacement === 'front'
 
+  pushLeftAccentBar(ops, data)
+  const leftShift = data.showLeftAccentBar ? 0.8 : 0
+
   // Left Official Circular Emblem (replaced by photo when photo is enabled)
   if (data.showPhoto) {
     const isCircle = data.photoShape === 'circle'
@@ -199,7 +230,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
     const ph = isCircle ? 23.18 : 28.34
     ops.push({
       type: 'photo',
-      x: 18.8 - pw / 2,
+      x: 18.8 + leftShift - pw / 2,
       y: (CARD_HEIGHT_MM - ph) / 2,
       w: pw,
       h: ph,
@@ -209,7 +240,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
     ops.push({
       type: 'image',
       asset: 'emblem-color',
-      x: 8.6,
+      x: 8.6 + leftShift,
       y: 14.8,
       w: emblemSize,
       h: emblemSize / ASSET_META['emblem-color'].aspect,
@@ -227,10 +258,10 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
       type: 'text',
       text: nameText,
       x: colX,
-      y: 11.6,
-      sizePt: 14.2,
+      y: 10.8,
+      sizePt: 13.4,
       weight: 'bold',
-      color: '#23262B',
+      color: getNameColor(data, '#23262B'),
       maxWidthMm: CARD_WIDTH_MM - colX - 4.5,
     })
   }
@@ -252,7 +283,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
     }
   }
 
-  let curY = 15.5
+  let curY = 14.6
   if (affilMainParts.length > 0) {
     ops.push({
       type: 'text',
@@ -264,7 +295,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
       color: '#374151',
       maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
     })
-    curY += 3.2
+    curY += 3.0
   }
 
   if (data.showExtraLine) {
@@ -287,9 +318,9 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
   }
 
   // Official Korean Logotype "성균관대학교" (from ui_3.zip Logotype_01.ai)
-  const logoH = 3.7
+  const logoH = 3.6
   const logoW = logoH * ASSET_META['logotype-ko'].aspect
-  const blockStartY = 23.8
+  const blockStartY = 21.6
   if (data.showInstitutionLine) {
     ops.push({
       type: 'image',
@@ -303,8 +334,8 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
 
   // Campus + Detail Location
   const contacts = collectContactLines(data, data.useEnglishAddressOnFront ? 'full-en' : 'full-ko')
-  const lineStep = contacts.length >= 4 ? 2.85 : 3.25
-  let infoY = data.showInstitutionLine ? blockStartY + 7.2 : blockStartY + 2.8
+  const lineStep = contacts.length >= 4 ? 2.85 : 3.2
+  let infoY = data.showInstitutionLine ? blockStartY + 6.8 : blockStartY + 2.4
 
   if (data.useEnglishAddressOnFront) {
     const campusEn = getCampusLabel(data, 'en')
@@ -316,21 +347,21 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: campusLine,
         x: colX,
         y: infoY,
-        sizePt: 6.9,
+        sizePt: 6.8,
         weight: 'medium',
         color: '#23262B',
         maxWidthMm: maxTextW,
       })
       infoY += lineStep
     }
-    const addrLines = splitEnglishAddress(data.addressBaseEn, hasQr ? 30 : 38)
+    const addrLines = splitEnglishAddress(data.addressBaseEn, hasQr ? 32 : 40)
     addrLines.forEach((line) => {
       ops.push({
         type: 'text',
         text: line,
         x: colX,
         y: infoY,
-        sizePt: 6.6,
+        sizePt: 6.2,
         weight: 'regular',
         color: '#4B5563',
         maxWidthMm: maxTextW,
@@ -347,7 +378,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: campusDetail,
         x: colX,
         y: infoY,
-        sizePt: 7.0,
+        sizePt: 6.9,
         weight: 'medium',
         color: '#23262B',
         maxWidthMm: maxTextW,
@@ -360,7 +391,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: data.addressBaseKo.trim(),
         x: colX,
         y: infoY,
-        sizePt: 6.7,
+        sizePt: 6.5,
         weight: 'regular',
         color: '#4B5563',
         maxWidthMm: maxTextW,
@@ -370,166 +401,6 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
   }
 
   // Contacts
-  contacts.forEach((line) => {
-    ops.push({
-      type: 'text',
-      text: line,
-      x: colX,
-      y: infoY,
-      sizePt: 6.8,
-      weight: 'regular',
-      color: '#374151',
-      maxWidthMm: maxTextW,
-    })
-    infoY += lineStep
-  })
-
-  if (hasQr) {
-    ops.push({
-      type: 'qr',
-      x: CARD_WIDTH_MM - 14.5,
-      y: CARD_HEIGHT_MM - 14.5,
-      size: 10.5,
-    })
-  }
-
-  return { background: bg, isDark: false, ops }
-}
-
-/**
- * 공식 표준형 영문 뒷면 (업로드된 실제 영문 명함 샘플 100% 기반)
- */
-function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): CardSideLayout {
-  const ops: DrawOp[] = []
-  const bg = getPaperBg(data, forPrint)
-  const hasQr = data.qrMode !== 'none' && data.qrPlacement === 'back'
-
-  // Left Official Circular Emblem (back side always shows emblem only)
-  const emblemSize = 20.4
-  ops.push({
-    type: 'image',
-    asset: 'emblem-color',
-    x: 8.6,
-    y: 14.8,
-    w: emblemSize,
-    h: emblemSize / ASSET_META['emblem-color'].aspect,
-  })
-
-  const colX = 35.8
-  const rightMargin = hasQr ? 16.5 : 5.5
-  const maxTextW = CARD_WIDTH_MM - colX - rightMargin
-
-  // English Name
-  const enName = data.nameEn.trim() || data.nameKo.trim()
-  if (enName) {
-    ops.push({
-      type: 'text',
-      text: enName,
-      x: colX,
-      y: 11.0,
-      sizePt: 13.6,
-      weight: 'medium',
-      color: '#23262B',
-      maxWidthMm: CARD_WIDTH_MM - colX - 4.5,
-    })
-  }
-
-  // Role & Department (English)
-  let roleY = 14.4
-  if (data.roleEn.trim()) {
-    ops.push({
-      type: 'text',
-      text: data.roleEn.trim(),
-      x: colX,
-      y: roleY,
-      sizePt: 6.2,
-      weight: 'regular',
-      color: '#374151',
-      maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
-    })
-    roleY += 3.0
-  }
-  if (data.deptEn.trim()) {
-    ops.push({
-      type: 'text',
-      text: data.deptEn.trim(),
-      x: colX,
-      y: roleY,
-      sizePt: 6.2,
-      weight: 'regular',
-      color: '#374151',
-      maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
-    })
-    roleY += 3.0
-  }
-  if (data.showExtraLine && data.extraLineEn.trim()) {
-    ops.push({
-      type: 'text',
-      text: data.extraLineEn.trim(),
-      x: colX,
-      y: roleY,
-      sizePt: 5.7,
-      weight: 'regular',
-      color: '#4B5563',
-      maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
-    })
-  }
-
-  // Official English Logotype "SUNG KYUN KWAN UNIVERSITY" (Logotype_02.ai)
-  const enLogoH = 2.55
-  const enLogoW = Math.min(enLogoH * ASSET_META['logotype-en'].aspect, CARD_WIDTH_MM - colX - 5.5)
-  const actualEnLogoH = enLogoW / ASSET_META['logotype-en'].aspect
-  const logoY = 23.8
-  if (data.showInstitutionLine) {
-    ops.push({
-      type: 'image',
-      asset: 'logotype-en',
-      x: colX,
-      y: logoY,
-      w: enLogoW,
-      h: actualEnLogoH,
-    })
-  }
-
-  const contacts = collectContactLines(data, 'full-en')
-  const lineStep = contacts.length >= 4 ? 2.75 : 3.05
-  let infoY = data.showInstitutionLine ? logoY + actualEnLogoH + 3.6 : logoY + 2.2
-
-  // Campus English
-  const campusEn = getCampusLabel(data, 'en')
-  if (campusEn) {
-    ops.push({
-      type: 'text',
-      text: campusEn,
-      x: colX,
-      y: infoY,
-      sizePt: 6.9,
-      weight: 'medium',
-      color: '#23262B',
-      maxWidthMm: maxTextW,
-    })
-    infoY += lineStep
-  }
-
-  // Address English (detail + base)
-  const fullAddrEn = [data.addressDetailEn.trim(), data.addressBaseEn.trim()]
-    .filter(Boolean)
-    .join(', ')
-  const addrLines = splitEnglishAddress(fullAddrEn, hasQr ? 29 : 36)
-  addrLines.forEach((line) => {
-    ops.push({
-      type: 'text',
-      text: line,
-      x: colX,
-      y: infoY,
-      sizePt: 6.5,
-      weight: 'regular',
-      color: '#4B5563',
-      maxWidthMm: maxTextW,
-    })
-    infoY += lineStep
-  })
-
   contacts.forEach((line) => {
     ops.push({
       type: 'text',
@@ -547,9 +418,174 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
   if (hasQr) {
     ops.push({
       type: 'qr',
-      x: CARD_WIDTH_MM - 14.5,
-      y: CARD_HEIGHT_MM - 14.5,
-      size: 10.5,
+      x: CARD_WIDTH_MM - 14.0,
+      y: CARD_HEIGHT_MM - 14.0,
+      size: 10.0,
+    })
+  }
+
+  return { background: bg, isDark: false, ops }
+}
+
+/**
+ * 공식 표준형 영문 뒷면 (업로드된 실제 영문 명함 샘플 100% 기반)
+ */
+function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): CardSideLayout {
+  const ops: DrawOp[] = []
+  const bg = getPaperBg(data, forPrint)
+  const hasQr = data.qrMode !== 'none' && data.qrPlacement === 'back'
+
+  pushLeftAccentBar(ops, data)
+  const leftShift = data.showLeftAccentBar ? 0.8 : 0
+
+  // Left Official Circular Emblem (back side always shows emblem only)
+  const emblemSize = 20.4
+  ops.push({
+    type: 'image',
+    asset: 'emblem-color',
+    x: 8.6 + leftShift,
+    y: 14.8,
+    w: emblemSize,
+    h: emblemSize / ASSET_META['emblem-color'].aspect,
+  })
+
+  const colX = 35.8
+  const rightMargin = hasQr ? 16.5 : 5.5
+  const maxTextW = CARD_WIDTH_MM - colX - rightMargin
+
+  // English Name (Bold to match Korean front visual hierarchy)
+  const enName = data.nameEn.trim() || data.nameKo.trim()
+  if (enName) {
+    ops.push({
+      type: 'text',
+      text: enName,
+      x: colX,
+      y: 10.6,
+      sizePt: 13.2,
+      weight: 'bold',
+      color: getNameColor(data, '#23262B'),
+      maxWidthMm: CARD_WIDTH_MM - colX - 4.5,
+    })
+  }
+
+  // Role & Department (English)
+  let roleY = 14.0
+  if (data.roleEn.trim()) {
+    ops.push({
+      type: 'text',
+      text: data.roleEn.trim(),
+      x: colX,
+      y: roleY,
+      sizePt: 6.2,
+      weight: 'medium',
+      color: '#374151',
+      maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
+    })
+    roleY += 2.9
+  }
+  if (data.deptEn.trim()) {
+    ops.push({
+      type: 'text',
+      text: data.deptEn.trim(),
+      x: colX,
+      y: roleY,
+      sizePt: 6.1,
+      weight: 'regular',
+      color: '#374151',
+      maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
+    })
+    roleY += 2.9
+  }
+  const hasExtraEn = data.showExtraLine && Boolean(data.extraLineEn.trim())
+  if (hasExtraEn) {
+    ops.push({
+      type: 'text',
+      text: data.extraLineEn.trim(),
+      x: colX,
+      y: roleY,
+      sizePt: 5.7,
+      weight: 'regular',
+      color: '#4B5563',
+      maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
+    })
+  }
+
+  // Official English Logotype "SUNG KYUN KWAN UNIVERSITY" (Logotype_02.ai)
+  const enLogoH = 2.5
+  const enLogoW = Math.min(enLogoH * ASSET_META['logotype-en'].aspect, CARD_WIDTH_MM - colX - 5.5)
+  const actualEnLogoH = enLogoW / ASSET_META['logotype-en'].aspect
+  const logoY = hasExtraEn ? 22.0 : 21.2
+  if (data.showInstitutionLine) {
+    ops.push({
+      type: 'image',
+      asset: 'logotype-en',
+      x: colX,
+      y: logoY,
+      w: enLogoW,
+      h: actualEnLogoH,
+    })
+  }
+
+  const contacts = collectContactLines(data, 'full-en')
+  const lineStep = contacts.length >= 4 ? 2.75 : 3.05
+  let infoY = data.showInstitutionLine ? logoY + actualEnLogoH + 3.4 : logoY + 2.0
+
+  // Campus English
+  const campusEn = getCampusLabel(data, 'en')
+  if (campusEn) {
+    ops.push({
+      type: 'text',
+      text: campusEn,
+      x: colX,
+      y: infoY,
+      sizePt: 6.8,
+      weight: 'medium',
+      color: '#23262B',
+      maxWidthMm: maxTextW,
+    })
+    infoY += lineStep
+  }
+
+  // Address English (detail + base) - balanced 2-line split with uniform font size
+  const normalizedBaseEn = data.addressBaseEn.trim().replace(/^(\d+),\s+/, '$1 ')
+  const fullAddrEn = [data.addressDetailEn.trim(), normalizedBaseEn]
+    .filter(Boolean)
+    .join(', ')
+  const addrLines = splitEnglishAddress(fullAddrEn, hasQr ? 32 : 42)
+  addrLines.forEach((line) => {
+    ops.push({
+      type: 'text',
+      text: line,
+      x: colX,
+      y: infoY,
+      sizePt: 6.2,
+      weight: 'regular',
+      color: '#4B5563',
+      maxWidthMm: maxTextW,
+    })
+    infoY += lineStep
+  })
+
+  contacts.forEach((line) => {
+    ops.push({
+      type: 'text',
+      text: line,
+      x: colX,
+      y: infoY,
+      sizePt: 6.5,
+      weight: 'regular',
+      color: '#374151',
+      maxWidthMm: maxTextW,
+    })
+    infoY += lineStep
+  })
+
+  if (hasQr) {
+    ops.push({
+      type: 'qr',
+      x: CARD_WIDTH_MM - 14.0,
+      y: CARD_HEIGHT_MM - 14.0,
+      size: 10.0,
     })
   }
 
@@ -684,7 +720,7 @@ function buildModernAccentSide(
       y: 21.1,
       sizePt: 11.4,
       weight: 'bold',
-      color: '#111827',
+      color: getNameColor(data, '#111827'),
       maxWidthMm: textRightLimit,
     })
   }
@@ -798,6 +834,9 @@ function buildCoverTemplateFront(
   const bg = getPaperBg(data, forPrint)
   const hasQr = data.qrMode !== 'none' && data.qrPlacement === 'front'
 
+  pushLeftAccentBar(ops, data)
+  const leftX = data.showLeftAccentBar ? 6.6 : 5.4
+
   // Top-right Official Signature
   const sigH = 7.6
   const sigW = sigH * ASSET_META['signature-ko-en-color'].aspect
@@ -816,11 +855,11 @@ function buildCoverTemplateFront(
     ops.push({
       type: 'text',
       text: nameText,
-      x: 5.4,
+      x: leftX,
       y: 16.5,
       sizePt: 11.4,
       weight: 'bold',
-      color: '#111827',
+      color: getNameColor(data, '#111827'),
       maxWidthMm: 52,
     })
   }
@@ -872,7 +911,7 @@ function buildCoverTemplateFront(
     ops.push({
       type: 'text',
       text: line,
-      x: 5.4,
+      x: leftX,
       y: 22.8 + idx * affilStep,
       sizePt: idx === 0 ? 6.3 : 5.9,
       weight: idx === 0 ? 'medium' : 'regular',
@@ -893,7 +932,7 @@ function buildCoverTemplateFront(
   // Horizontal SKKU Divider Line (Green accent head + Main SKKU Blue or Dark Green rule)
   ops.push({
     type: 'line',
-    x1: 5.4,
+    x1: leftX,
     y1: 36.8,
     x2: 18.0,
     y2: 36.8,
@@ -918,12 +957,12 @@ function buildCoverTemplateFront(
     ops.push({
       type: 'text',
       text: addrLine,
-      x: 5.4,
+      x: leftX,
       y: 41.0,
       sizePt: 5.7,
       weight: 'regular',
       color: '#5B616E',
-      maxWidthMm: 79.2,
+      maxWidthMm: CARD_WIDTH_MM - leftX - 5.4,
     })
   }
 
@@ -931,12 +970,12 @@ function buildCoverTemplateFront(
   const contacts = collectContactLines(data, 'compact')
   if (contacts.length > 0) {
     const row1 = contacts.slice(0, 3)
-    const totalW = CARD_WIDTH_MM - 10.8
+    const totalW = CARD_WIDTH_MM - leftX - 5.4
     if (row1.length === 1) {
       ops.push({
         type: 'text',
         text: row1[0],
-        x: 5.4,
+        x: leftX,
         y: 44.8,
         sizePt: 5.7,
         weight: 'medium',
@@ -947,7 +986,7 @@ function buildCoverTemplateFront(
       ops.push({
         type: 'text',
         text: row1[0],
-        x: 5.4,
+        x: leftX,
         y: 44.8,
         sizePt: 5.7,
         weight: 'medium',
@@ -969,7 +1008,7 @@ function buildCoverTemplateFront(
       ops.push({
         type: 'text',
         text: row1[0],
-        x: 5.4,
+        x: leftX,
         y: 44.8,
         sizePt: 5.6,
         weight: 'medium',
@@ -1003,7 +1042,7 @@ function buildCoverTemplateFront(
       ops.push({
         type: 'text',
         text: contacts.slice(3).join('   ·   '),
-        x: 5.4,
+        x: leftX,
         y: 47.6,
         sizePt: 5.3,
         weight: 'regular',

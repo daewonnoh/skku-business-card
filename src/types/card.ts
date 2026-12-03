@@ -32,6 +32,8 @@ export type QrPlacement = 'front' | 'back'
 
 export type PhotoShape = 'rounded' | 'circle'
 
+export type NameColorMode = 'black' | 'skku-blue'
+
 export type MemberCategory =
   | 'faculty'
   | 'graduate'
@@ -62,6 +64,8 @@ export interface CardData {
   coverLogoStyle: CoverLogoStyle
   fontStyle: FontStyleId
   paperTone: 'white' | 'ivory'
+  showLeftAccentBar: boolean
+  nameColorMode: NameColorMode
 
   // Back cover / Lab info
   labName: string

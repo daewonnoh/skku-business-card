@@ -6,6 +6,7 @@ import type {
   CoverLogoStyle,
   CustomFontState,
   FontStyleId,
+  NameColorMode,
   NameDisplayMode,
   PhotoShape,
   QrMode,
@@ -238,6 +239,55 @@ export const EditorForm: React.FC<EditorFormProps> = ({
               >
                 {ko ? '미색 고급지 (Ivory)' : 'Warm Ivory'}
               </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="field-grid" style={{ marginTop: '0.55rem' }}>
+          <div className="field">
+            <label className="field-label">
+              {ko ? '좌측 SKKU 투톤 포인트 바 (선택)' : 'Left SKKU Accent Bar (Optional)'}
+            </label>
+            <div className="seg-group">
+              <button
+                type="button"
+                className={`seg-btn ${!data.showLeftAccentBar ? 'active' : ''}`}
+                disabled={data.template === 'modern-accent'}
+                onClick={() => onChange({ showLeftAccentBar: false })}
+              >
+                {ko ? '없음 (공식 표준)' : 'None (Official)'}
+              </button>
+              <button
+                type="button"
+                className={`seg-btn ${data.showLeftAccentBar && data.template !== 'modern-accent' ? 'active-green' : ''}`}
+                disabled={data.template === 'modern-accent'}
+                onClick={() => onChange({ showLeftAccentBar: true })}
+              >
+                {ko ? '표시 (그린·블루)' : 'Show (Green/Blue)'}
+              </button>
+            </div>
+          </div>
+
+          <div className="field">
+            <label className="field-label">
+              {ko ? '이름 색상 (선택)' : 'Name Color (Optional)'}
+            </label>
+            <div className="seg-group">
+              {(
+                [
+                  { id: 'black', ko: '공식 블랙 (표준)', en: 'Official Black' },
+                  { id: 'skku-blue', ko: 'SKKU 블루 (#072A60)', en: 'SKKU Blue' },
+                ] as { id: NameColorMode; ko: string; en: string }[]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`seg-btn ${data.nameColorMode === opt.id ? 'active' : ''}`}
+                  onClick={() => onChange({ nameColorMode: opt.id })}
+                >
+                  {ko ? opt.ko : opt.en}
+                </button>
+              ))}
             </div>
           </div>
         </div>
