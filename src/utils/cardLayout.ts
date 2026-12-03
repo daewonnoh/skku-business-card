@@ -260,7 +260,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
       type: 'text',
       text: nameText,
       x: colX,
-      y: 10.8,
+      y: 10.6,
       sizePt: 13.4,
       weight: 'bold',
       color: getNameColor(data, '#23262B'),
@@ -285,19 +285,19 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
     }
   }
 
-  let curY = 14.6
+  let curY = 14.5
   if (affilMainParts.length > 0) {
     ops.push({
       type: 'text',
       text: affilMainParts.join(' · '),
       x: colX,
       y: curY,
-      sizePt: 6.4,
-      weight: 'medium',
-      color: '#374151',
+      sizePt: 7.2,
+      weight: 'bold',
+      color: '#1F2937',
       maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
     })
-    curY += 3.0
+    curY += 3.2
   }
 
   if (data.showExtraLine) {
@@ -311,9 +311,9 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: extra,
         x: colX,
         y: curY,
-        sizePt: 6.0,
-        weight: 'regular',
-        color: '#4B5563',
+        sizePt: 6.6,
+        weight: 'medium',
+        color: '#374151',
         maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
       })
     }
@@ -323,7 +323,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
   // When profile photo replaces the left emblem, use symbol + logotype horizontal signature
   const contacts = collectContactLines(data, data.useEnglishAddressOnFront ? 'full-en' : 'full-ko')
   const lineStep = contacts.length >= 4 ? 2.85 : 3.2
-  const blockStartY = data.showPhoto ? 20.8 : 21.6
+  const blockStartY = data.showPhoto ? 21.0 : 21.8
   let infoY = blockStartY + 2.4
 
   if (data.showInstitutionLine) {
@@ -348,7 +348,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         w: logoW,
         h: logoH,
       })
-      infoY = blockStartY + symbolH + 3.0
+      infoY = blockStartY + symbolH + 2.9
     } else {
       const logoH = 3.6
       const logoW = logoH * ASSET_META['logotype-ko'].aspect
@@ -360,7 +360,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         w: logoW,
         h: logoH,
       })
-      infoY = blockStartY + 6.8
+      infoY = blockStartY + 6.6
     }
   }
 
@@ -374,9 +374,9 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: campusLine,
         x: colX,
         y: infoY,
-        sizePt: 6.8,
-        weight: 'medium',
-        color: '#23262B',
+        sizePt: 6.1,
+        weight: 'regular',
+        color: '#374151',
         maxWidthMm: maxTextW,
       })
       infoY += lineStep
@@ -388,7 +388,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: line,
         x: colX,
         y: infoY,
-        sizePt: 6.2,
+        sizePt: 6.0,
         weight: 'regular',
         color: '#4B5563',
         maxWidthMm: maxTextW,
@@ -405,9 +405,9 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: campusDetail,
         x: colX,
         y: infoY,
-        sizePt: 6.9,
-        weight: 'medium',
-        color: '#23262B',
+        sizePt: 6.2,
+        weight: 'regular',
+        color: '#374151',
         maxWidthMm: maxTextW,
       })
       infoY += lineStep
@@ -418,7 +418,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
         text: data.addressBaseKo.trim(),
         x: colX,
         y: infoY,
-        sizePt: 6.5,
+        sizePt: 6.1,
         weight: 'regular',
         color: '#4B5563',
         maxWidthMm: maxTextW,
@@ -434,7 +434,7 @@ function buildOfficialEmblemFront(data: CardData, forPrint: boolean): CardSideLa
       text: line,
       x: colX,
       y: infoY,
-      sizePt: 6.6,
+      sizePt: 6.2,
       weight: 'regular',
       color: '#374151',
       maxWidthMm: maxTextW,
@@ -490,7 +490,7 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
       type: 'text',
       text: enName,
       x: colX,
-      y: 10.6,
+      y: 10.4,
       sizePt: 13.2,
       weight: 'bold',
       color: getNameColor(data, '#23262B'),
@@ -506,12 +506,12 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
       text: data.roleEn.trim(),
       x: colX,
       y: roleY,
-      sizePt: 6.2,
-      weight: 'medium',
-      color: '#374151',
+      sizePt: 7.0,
+      weight: 'bold',
+      color: '#1F2937',
       maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
     })
-    roleY += 2.9
+    roleY += 3.0
   }
   if (data.deptEn.trim()) {
     ops.push({
@@ -519,8 +519,8 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
       text: data.deptEn.trim(),
       x: colX,
       y: roleY,
-      sizePt: 6.1,
-      weight: 'regular',
+      sizePt: 6.6,
+      weight: 'medium',
       color: '#374151',
       maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
     })
@@ -533,8 +533,8 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
       text: data.extraLineEn.trim(),
       x: colX,
       y: roleY,
-      sizePt: 5.7,
-      weight: 'regular',
+      sizePt: 6.3,
+      weight: 'medium',
       color: '#4B5563',
       maxWidthMm: CARD_WIDTH_MM - colX - 5.5,
     })
@@ -544,7 +544,7 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
   const enLogoH = 2.5
   const enLogoW = Math.min(enLogoH * ASSET_META['logotype-en'].aspect, CARD_WIDTH_MM - colX - 5.5)
   const actualEnLogoH = enLogoW / ASSET_META['logotype-en'].aspect
-  const logoY = hasExtraEn ? 22.0 : 21.2
+  const logoY = hasExtraEn ? 22.6 : 21.4
   if (data.showInstitutionLine) {
     ops.push({
       type: 'image',
@@ -557,8 +557,8 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
   }
 
   const contacts = collectContactLines(data, 'full-en')
-  const lineStep = contacts.length >= 4 ? 2.75 : 3.05
-  let infoY = data.showInstitutionLine ? logoY + actualEnLogoH + 3.4 : logoY + 2.0
+  const lineStep = contacts.length >= 4 ? 2.7 : 3.0
+  let infoY = data.showInstitutionLine ? logoY + actualEnLogoH + 3.2 : logoY + 2.0
 
   // Campus English
   const campusEn = getCampusLabel(data, 'en')
@@ -568,9 +568,9 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
       text: campusEn,
       x: colX,
       y: infoY,
-      sizePt: 6.8,
-      weight: 'medium',
-      color: '#23262B',
+      sizePt: 6.1,
+      weight: 'regular',
+      color: '#374151',
       maxWidthMm: maxTextW,
     })
     infoY += lineStep
@@ -588,7 +588,7 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
       text: line,
       x: colX,
       y: infoY,
-      sizePt: 6.2,
+      sizePt: 6.0,
       weight: 'regular',
       color: '#4B5563',
       maxWidthMm: maxTextW,
@@ -602,7 +602,7 @@ function buildOfficialEmblemEnglishBack(data: CardData, forPrint: boolean): Card
       text: line,
       x: colX,
       y: infoY,
-      sizePt: 6.5,
+      sizePt: 6.2,
       weight: 'regular',
       color: '#374151',
       maxWidthMm: maxTextW,
